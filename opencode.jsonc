@@ -1,0 +1,38 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  // OpenCode V2 MCP servers. Restart OpenCode after editing. See https://opencode.ai/v2/docs/mcp-servers
+  "mcp": {
+    "servers": {
+      // Magic UI official MCP — exposes all Magic UI components to the agent
+      "magicuidesign-mcp": {
+        "type": "local",
+        "command": ["npx", "-y", "@magicuidesign/mcp@latest"]
+      },
+      // shadcn MCP — component/registry-aware tooling; reads frontend/components.json (@magicui registry)
+      "shadcn": {
+        "type": "local",
+        "command": ["npx", "shadcn@latest", "mcp"],
+        "cwd": "frontend"
+      },
+      // Figma MCP (remote, recommended) — https://mcp.figma.com/mcp, OAuth sign-in via /mcps
+      "figma": {
+        "type": "remote",
+        "url": "https://mcp.figma.com/mcp"
+        // OAuth enabled by default; restart OpenCode, open /mcps, select 'figma', sign in with Figma.
+      },
+      // MUI (Material UI) MCP — official MUI docs + code examples; `npx -y @mui/mcp@latest`
+      "mui-mcp": {
+        "type": "local",
+        "command": ["npx", "-y", "@mui/mcp@latest"]
+      },
+      // Figma desktop MCP (local) — requires Figma desktop app + Dev/Full seat + enable MCP in Dev Mode.
+      // Step 1: Figma desktop > Dev Mode > "Enable desktop MCP server" (runs http://127.0.0.1:3845/mcp).
+      "figma-desktop": {
+        "type": "remote",
+        "url": "http://127.0.0.1:3845/mcp",
+        "oauth": false,
+        "disabled": true
+      }
+    }
+  }
+}

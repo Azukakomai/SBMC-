@@ -1,0 +1,199 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/geist";
+
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+    --font-heading: var(--font-sans);
+    --font-sans: 'Geist Variable', sans-serif;
+    --color-sidebar-ring: var(--sidebar-ring);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar: var(--sidebar);
+    --color-chart-5: var(--chart-5);
+    --color-chart-4: var(--chart-4);
+    --color-chart-3: var(--chart-3);
+    --color-chart-2: var(--chart-2);
+    --color-chart-1: var(--chart-1);
+    --color-ring: var(--ring);
+    --color-input: var(--input);
+    --color-border: var(--border);
+    --color-destructive: var(--destructive);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-accent: var(--accent);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-muted: var(--muted);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-secondary: var(--secondary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-primary: var(--primary);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-popover: var(--popover);
+    --color-card-foreground: var(--card-foreground);
+    --color-card: var(--card);
+    --color-foreground: var(--foreground);
+    --color-background: var(--background);
+    --radius-sm: calc(var(--radius) * 0.6);
+    --radius-md: calc(var(--radius) * 0.8);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) * 1.4);
+    --radius-2xl: calc(var(--radius) * 1.8);
+    --radius-3xl: calc(var(--radius) * 2.2);
+    --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+    --background: oklch(1 0 0);
+    --foreground: oklch(0.145 0 0);
+    --card: oklch(1 0 0);
+    --card-foreground: oklch(0.145 0 0);
+    --popover: oklch(1 0 0);
+    --popover-foreground: oklch(0.145 0 0);
+    --primary: oklch(0.205 0 0);
+    --primary-foreground: oklch(0.985 0 0);
+    --secondary: oklch(0.97 0 0);
+    --secondary-foreground: oklch(0.205 0 0);
+    --muted: oklch(0.97 0 0);
+    --muted-foreground: oklch(0.556 0 0);
+    --accent: oklch(0.97 0 0);
+    --accent-foreground: oklch(0.205 0 0);
+    --destructive: oklch(0.577 0.245 27.325);
+    --border: oklch(0.922 0 0);
+    --input: oklch(0.922 0 0);
+    --ring: oklch(0.708 0 0);
+    --chart-1: oklch(0.87 0 0);
+    --chart-2: oklch(0.556 0 0);
+    --chart-3: oklch(0.439 0 0);
+    --chart-4: oklch(0.371 0 0);
+    --chart-5: oklch(0.269 0 0);
+    --radius: 0.625rem;
+    --sidebar: oklch(0.985 0 0);
+    --sidebar-foreground: oklch(0.145 0 0);
+    --sidebar-primary: oklch(0.205 0 0);
+    --sidebar-primary-foreground: oklch(0.985 0 0);
+    --sidebar-accent: oklch(0.97 0 0);
+    --sidebar-accent-foreground: oklch(0.205 0 0);
+    --sidebar-border: oklch(0.922 0 0);
+    --sidebar-ring: oklch(0.708 0 0);
+}
+
+.dark {
+    --background: oklch(0.145 0 0);
+    --foreground: oklch(0.985 0 0);
+    --card: oklch(0.205 0 0);
+    --card-foreground: oklch(0.985 0 0);
+    --popover: oklch(0.205 0 0);
+    --popover-foreground: oklch(0.985 0 0);
+    --primary: oklch(0.922 0 0);
+    --primary-foreground: oklch(0.205 0 0);
+    --secondary: oklch(0.269 0 0);
+    --secondary-foreground: oklch(0.985 0 0);
+    --muted: oklch(0.269 0 0);
+    --muted-foreground: oklch(0.708 0 0);
+    --accent: oklch(0.269 0 0);
+    --accent-foreground: oklch(0.985 0 0);
+    --destructive: oklch(0.704 0.191 22.216);
+    --border: oklch(1 0 0 / 10%);
+    --input: oklch(1 0 0 / 15%);
+    --ring: oklch(0.556 0 0);
+    --chart-1: oklch(0.87 0 0);
+    --chart-2: oklch(0.556 0 0);
+    --chart-3: oklch(0.439 0 0);
+    --chart-4: oklch(0.371 0 0);
+    --chart-5: oklch(0.269 0 0);
+    --sidebar: oklch(0.205 0 0);
+    --sidebar-foreground: oklch(0.985 0 0);
+    --sidebar-primary: oklch(0.488 0.243 264.376);
+    --sidebar-primary-foreground: oklch(0.985 0 0);
+    --sidebar-accent: oklch(0.269 0 0);
+    --sidebar-accent-foreground: oklch(0.985 0 0);
+    --sidebar-border: oklch(1 0 0 / 10%);
+    --sidebar-ring: oklch(0.556 0 0);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+    }
+  body {
+    @apply bg-background text-foreground;
+    }
+  html {
+    @apply font-sans;
+    }
+}
+
+/* ---- Purity UI theme (appended last to win cascade) ---- */
+/* Purity UI Dashboard (Chakra UI kit) → shadcn/ui theme adaptation.
+   Tokens pulled live from Figma MCP `get_variable_defs` on node 2:264
+   (file cLu6gF4JbeDaQCMyyx7pOL, "Purity UI Dashboard - Free Version").
+   Source is Chakra; target is shadcn — we reuse Purity's PALETTE + LAYOUT LANGUAGE,
+   not its Chakra components. */
+:root {
+  /* Purity palette (hex straight from Figma variables) */
+  --purity-primary: #4318FF;      /* Primary/Purple Blue/500 */
+  --purity-purple-400: #9F7AEA;   /* Purple/Purple-400 */
+  --purity-blue-400: #4299E1;     /* Blue/Blue-400 */
+  --purity-teal-300: #4FD1C5;     /* Teal/Teal-300 */
+  --purity-green-300: #68D391;    /* Green/Green-300 */
+  --purity-green-400: #48BB78;    /* Green/Green-400 */
+  --purity-orange-300: #F6AD55;   /* Orange/Orange-300 */
+  --purity-red-500: #E53E3E;      /* Red/Red-500 */
+  --purity-gray-200: #E2E8F0;     /* Gray/Gray-200 */
+  --purity-gray-300: #CBD5E0;     /* Gray/Gray-300 */
+  --purity-gray-400: #A0AEC0;     /* Gray/Gray-400 */
+  --purity-gray-500: #718096;     /* Gray/Gray-500 */
+  --purity-gray-700: #2D3748;     /* Gray/Gray-700 */
+  --purity-white: #FFFFFF;
+  --purity-surface: #F4F7FE;      /* Purity dashboard light surface */
+
+  /* map onto shadcn tokens (light) */
+  --background: var(--purity-surface);
+  --foreground: var(--purity-gray-700);
+  --card: var(--purity-white);
+  --card-foreground: var(--purity-gray-700);
+  --popover: var(--purity-white);
+  --popover-foreground: var(--purity-gray-700);
+  --primary: var(--purity-primary);
+  --primary-foreground: var(--purity-white);
+  --secondary: var(--purity-gray-200);
+  --secondary-foreground: var(--purity-gray-700);
+  --muted: var(--purity-gray-200);
+  --muted-foreground: var(--purity-gray-500);
+  --accent: var(--purity-gray-200);
+  --accent-foreground: var(--purity-gray-700);
+  --destructive: var(--purity-red-500);
+  --border: var(--purity-gray-200);
+  --input: var(--purity-gray-300);
+  --ring: var(--purity-primary);
+  --chart-1: var(--purity-primary);
+  --chart-2: var(--purity-blue-400);
+  --chart-3: var(--purity-green-400);
+  --chart-4: var(--purity-orange-300);
+  --chart-5: var(--purity-teal-300);
+  --radius: 0.75rem;                /* Purity rounded cards */
+
+  /* Purity-style sidebar tokens */
+  --sidebar: var(--purity-white);
+  --sidebar-foreground: var(--purity-gray-700);
+  --sidebar-primary: var(--purity-primary);
+  --sidebar-primary-foreground: var(--purity-white);
+  --sidebar-accent: var(--purity-gray-200);
+  --sidebar-accent-foreground: var(--purity-gray-700);
+  --sidebar-border: var(--purity-gray-200);
+  --sidebar-ring: var(--purity-primary);
+}
+
+/* Purity card feel */
+.card, [data-slot="card"] {
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  box-shadow: 0 1px 3px rgba(16, 24, 40, 0.04), 0 4px 16px rgba(67, 24, 255, 0.04);
+}

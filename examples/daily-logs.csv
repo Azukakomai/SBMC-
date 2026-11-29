@@ -1,0 +1,6 @@
+menu_item,date,produced,sold,leftover,sold_out_flag,sold_out_time
+Chicken Rice,2026-01-02,50,45,5,false,
+Chicken Rice,2026-01-03,40,40,0,true,13:30
+Nasi Goreng,2026-01-02,30,28,2,false,
+Nasi Goreng,2026-01-03,25,25,0,false,
+Soto Ayam,2026-01-02,20,18,2,false,

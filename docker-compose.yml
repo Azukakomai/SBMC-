@@ -1,0 +1,56 @@
+name: dapurpresisi
+
+services:
+  migrate:
+    build: ./backend
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg2://dapur:dapur@postgres:5432/dapurpresisi
+    command: ["alembic", "upgrade", "head"]
+    working_dir: /app
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg2://dapur:dapur@postgres:5432/dapurpresisi
+      MODEL_DIR: /data/models
+      FRONTEND_DIST: /app/frontend/dist
+      ENV: production
+      SECRET_KEY: ${SECRET_KEY:?set SECRET_KEY in .env}
+      SCHEDULER_ENABLED: ${SCHEDULER_ENABLED:-true}
+    ports:
+      - "8000:8000"
+    volumes:
+      - modeldata:/data/models
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: dapur
+      POSTGRES_PASSWORD: dapur
+      POSTGRES_DB: dapurpresisi
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dapur -d dapurpresisi"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  modeldata:

@@ -1,0 +1,35 @@
+# DapurPresisi backend
+fastapi>=0.115
+uvicorn[standard]>=0.30
+pydantic>=2.7
+
+# database
+sqlalchemy>=2.0.30
+alembic>=1.13
+psycopg2-binary>=2.9        # PostgreSQL driver (cloud); sqlite built-in for dev
+
+# auth
+bcrypt>=4.1
+python-jose[cryptography]>=3.3
+python-multipart>=0.0.9
+email-validator>=2.0
+
+# ML engine
+scikit-learn>=1.5
+joblib>=1.3
+numpy>=1.26
+pandas>=2.2
+scipy>=1.11
+
+# trends scraping
+httpx>=0.27
+requests>=2.32
+urllib3<2                    # REQUIRED: pytrends 4.9.2 uses removed urllib3 `method_whitelist`
+pytrends>=4.9.2
+
+# scheduler + reports
+apscheduler>=3.10
+reportlab>=4.0
+
+# test
+pytest>=8.0
