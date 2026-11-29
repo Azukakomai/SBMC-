@@ -3,10 +3,13 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from ..models import DailyLog, Kitchen, MenuItem
+
+BASELINE_DAYS = 7
+MIN_BASELINE_DAYS = 3
 
 
 def _items(db: Session, kitchen_id: int) -> dict[int, MenuItem]:
@@ -26,15 +29,32 @@ def _waste_rate(logs: list[DailyLog]) -> float:
     return sum(l.leftover for l in logs) / produced
 
 
+def baseline(db: Session, kitchen: Kitchen) -> tuple[float | None, date | None]:
+    """Leftover rate before the app was used, and the last date that rate covers.
+
+    If kitchen.app_start_date is set, the baseline is every log before it. Otherwise the baseline is
+    the first BASELINE_DAYS days of logs. Returns (None, None) until at least MIN_BASELINE_DAYS days exist.
+    """
+    if kitchen.app_start_date:
+        end = kitchen.app_start_date - timedelta(days=1)
+        pre = list(db.scalars(select(DailyLog).where(
+            DailyLog.kitchen_id == kitchen.id, DailyLog.date < kitchen.app_start_date)).all())
+    else:
+        first = db.scalar(select(func.min(DailyLog.date)).where(DailyLog.kitchen_id == kitchen.id))
+        if first is None:
+            return None, None
+        end = first + timedelta(days=BASELINE_DAYS - 1)
+        pre = list(db.scalars(select(DailyLog).where(
+            DailyLog.kitchen_id == kitchen.id, DailyLog.date <= end)).all())
+    if len({l.date for l in pre}) < MIN_BASELINE_DAYS:
+        return None, None
+    return _waste_rate(pre), end
+
+
 def baseline_waste_rate(db: Session, kitchen: Kitchen) -> float:
-    """Pre-app baseline leftover rate from logs before app_start_date (or imported history)."""
-    cutoff = kitchen.app_start_date or (date.today() - timedelta(days=3650))
-    pre = list(db.scalars(
-        select(DailyLog).where(DailyLog.kitchen_id == kitchen.id, DailyLog.date < cutoff)
-    ).all())
-    if not pre:
-        return 0.0
-    return _waste_rate(pre)
+    """Backward-compatible wrapper used by reports."""
+    rate, _ = baseline(db, kitchen)
+    return rate or 0.0
 
 
 def summary(db: Session, kitchen: Kitchen, frm: date, to: date) -> dict:
@@ -45,21 +65,23 @@ def summary(db: Session, kitchen: Kitchen, frm: date, to: date) -> dict:
     total_leftover = sum(l.leftover for l in logs)
     leftover_pct = (total_leftover / total_produced) if total_produced else 0.0
 
-    # waste cost
     waste_cost = 0.0
     for l in logs:
-        cost = float(items.get(l.menu_item_id).cost_per_portion) if items.get(l.menu_item_id) else 0.0
+        cost = float(items[l.menu_item_id].cost_per_portion) if l.menu_item_id in items else 0.0
         waste_cost += l.leftover * cost
 
-    # estimated cost avoided vs pre-app baseline waste rate
-    base_rate = baseline_waste_rate(db, kitchen)
-    current_rate = leftover_pct
+    # Cost avoided: only days AFTER the baseline period, compared with the baseline leftover rate.
+    base_rate, base_end = baseline(db, kitchen)
     avoided = 0.0
-    if base_rate > current_rate and total_produced:
-        # average cost across produced dishes
-        total_cost = sum(float(items[l.menu_item_id].cost_per_portion) * l.produced for l in logs if l.menu_item_id in items)
-        avg_cost = (total_cost / total_produced) if total_produced else 0.0
-        avoided = (base_rate - current_rate) * total_produced * avg_cost
+    if base_rate is not None:
+        post = [l for l in logs if base_end is None or l.date > base_end]
+        produced_post = sum(l.produced for l in post)
+        if produced_post:
+            current_post = sum(l.leftover for l in post) / produced_post
+            if base_rate > current_post:
+                total_cost = sum(float(items[l.menu_item_id].cost_per_portion) * l.produced
+                                 for l in post if l.menu_item_id in items)
+                avoided = (base_rate - current_post) * produced_post * (total_cost / produced_post)
 
     stockouts = sum(1 for l in logs if l.sold_out_flag)
 
@@ -87,6 +109,7 @@ def summary(db: Session, kitchen: Kitchen, frm: date, to: date) -> dict:
         "total_produced": total_produced, "total_sold": total_sold, "total_leftover": total_leftover,
         "waste_cost": round(waste_cost, 2),
         "estimated_cost_avoided": round(max(0.0, avoided), 2),
+        "baseline_leftover_pct": round(base_rate, 4) if base_rate is not None else None,
         "stockouts": stockouts,
         "completeness_pct": round(completeness, 4),
         "currency": kitchen.currency or "Rp",

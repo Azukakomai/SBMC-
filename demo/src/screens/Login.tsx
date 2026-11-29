@@ -1,50 +1,96 @@
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { GridPattern } from "@/components/ui/grid-pattern";
-import { cn } from "@/lib/utils";
 import { api, session } from "@/lib/api";
+import { fieldClass } from "@/lib/ui";
 
 export function Login({ onAuthed }: { onAuthed: () => void }) {
+  const [mode, setMode] = useState<"login" | "register">("login");
   const [kitchen, setKitchen] = useState("");
   const [ident, setIdent] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  async function go(kind: "login" | "register") {
-    setBusy(true); setError("");
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
     try {
-      const isEmail = ident.includes("@");
-      const res = kind === "register"
-        ? await api<{ access_token: string }>("/auth/register", { method: "POST", body: { kitchen_name: kitchen, password, name: kitchen, ...(isEmail ? { email: ident } : { phone: ident }) } })
-        : await api<{ access_token: string }>("/auth/login", { method: "POST", body: { kitchen_name: kitchen, password, ...(isEmail ? { email: ident } : { phone: ident }) } });
+      const contact = ident.includes("@") ? { email: ident.trim() } : { phone: ident.trim() };
+      const res =
+        mode === "register"
+          ? await api<{ access_token: string }>("/auth/register", {
+              method: "POST",
+              body: { kitchen_name: kitchen.trim(), password, name: kitchen.trim(), ...contact },
+            })
+          : await api<{ access_token: string }>("/auth/login", {
+              method: "POST",
+              body: { kitchen_name: kitchen.trim(), password, ...contact },
+            });
       session.token = res.access_token;
-      localStorage.setItem("dp_kitchen", kitchen);
+      localStorage.setItem("dp_kitchen", kitchen.trim());
       onAuthed();
-    } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
-    finally { setBusy(false); }
+    } catch (ex) {
+      setError(ex instanceof Error ? ex.message : String(ex));
+    } finally {
+      setBusy(false);
+    }
   }
 
+  const registering = mode === "register";
+
   return (
-    <div className="relative flex min-h-svh items-center justify-center overflow-hidden p-6">
-      <GridPattern width={40} height={40} className={cn("[mask-image:linear-gradient(to_bottom,white,transparent)] opacity-40")} />
-      <Card className="relative z-10 w-full max-w-md">
-        <CardHeader>
-          <CardTitle className="text-2xl">DapurPresisi</CardTitle>
-          <CardDescription>Kitchen production planning · shadcn/ui + Magic UI</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          <div className="flex flex-col gap-2"><Label htmlFor="kitchen">Kitchen name</Label><Input id="kitchen" value={kitchen} onChange={e => setKitchen(e.target.value)} placeholder="e.g. Warung Ibu" /></div>
-          <div className="flex flex-col gap-2"><Label htmlFor="ident">Email or phone</Label><Input id="ident" value={ident} onChange={e => setIdent(e.target.value)} placeholder="you@example.com or 0812..." /></div>
-          <div className="flex flex-col gap-2"><Label htmlFor="pass">Password</Label><Input id="pass" type="password" value={password} onChange={e => setPassword(e.target.value)} placeholder="••••••" /></div>
-          {error && <div className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>}
-          <Button className="w-full" size="lg" disabled={busy} onClick={() => go("login")}>Login</Button>
-          <Button variant="secondary" className="w-full" disabled={busy} onClick={() => go("register")}>Register new kitchen</Button>
-        </CardContent>
-      </Card>
+    <div className="flex min-h-svh items-center justify-center px-6 py-10">
+      <div className="w-full max-w-sm">
+        <p className="text-lg font-bold">DapurPresisi</p>
+        <h1 className="mt-8 text-2xl font-bold">{registering ? "Create your kitchen" : "Log in to your kitchen"}</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {registering ? "Start with your kitchen's name and a password." : "Use the kitchen name you registered with."}
+        </p>
+
+        <form onSubmit={submit} className="mt-6 flex flex-col gap-4">
+          <div>
+            <label htmlFor="kitchen" className="text-sm text-muted-foreground">Kitchen name</label>
+            <input id="kitchen" className={`${fieldClass} mt-1`} value={kitchen} onChange={(e) => setKitchen(e.target.value)} placeholder="e.g. Warung Ibu" autoComplete="organization" required />
+          </div>
+          <div>
+            <label htmlFor="ident" className="text-sm text-muted-foreground">Email or phone</label>
+            <input id="ident" className={`${fieldClass} mt-1`} value={ident} onChange={(e) => setIdent(e.target.value)} autoComplete="username" required />
+          </div>
+          <div>
+            <label htmlFor="pass" className="text-sm text-muted-foreground">Password</label>
+            <input
+              id="pass"
+              type="password"
+              className={`${fieldClass} mt-1`}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              autoComplete={registering ? "new-password" : "current-password"}
+              minLength={registering ? 6 : undefined}
+              required
+            />
+            {registering && <p className="mt-1 text-sm text-muted-foreground">At least 6 characters.</p>}
+          </div>
+          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+          <Button type="submit" size="lg" disabled={busy}>
+            {busy ? "Please wait…" : registering ? "Create kitchen" : "Log in"}
+          </Button>
+        </form>
+
+        <p className="mt-6 text-sm text-muted-foreground">
+          {registering ? "Already have a kitchen? " : "New here? "}
+          <button
+            type="button"
+            className="underline underline-offset-4"
+            onClick={() => {
+              setMode(registering ? "login" : "register");
+              setError("");
+            }}
+          >
+            {registering ? "Log in" : "Create a kitchen"}
+          </button>
+        </p>
+      </div>
     </div>
   );
 }

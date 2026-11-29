@@ -155,6 +155,7 @@ class PlanCard(BaseModel):
     engine: str
     trend_velocity: float | None = None
     recommendation_id: int | None = None
+    final_qty: int | None = None
 
 
 class PlanResponse(BaseModel):
@@ -162,6 +163,7 @@ class PlanResponse(BaseModel):
     date: DateT
     buffer_pct: float
     cards: list[PlanCard]
+    approved: bool = False
 
 
 class OverrideRequest(BaseModel):
@@ -220,6 +222,7 @@ class ResultsSummary(BaseModel):
     total_leftover: int
     waste_cost: float
     estimated_cost_avoided: float
+    baseline_leftover_pct: float | None = None
     stockouts: int
     completeness_pct: float
     currency: str

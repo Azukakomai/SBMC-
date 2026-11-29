@@ -11,7 +11,7 @@ from fastapi.staticfiles import StaticFiles
 
 from .config import get_settings
 from .database import init_db
-from .routers import auth, imports, kitchens, logs, menu, ml, orders, plan, results, trends
+from .routers import auth, imports, ingredients, kitchens, logs, menu, ml, orders, plan, results, status, trends
 from .scheduler import start_scheduler
 
 settings = get_settings()
@@ -46,9 +46,9 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# routers
-for r in (auth.router, kitchens.router, menu.router, orders.router, plan.router, logs.router,
-          results.router, imports.router, ml.router, trends.router):
+# routers. ingredients MUST come before menu: "/menu/costing" would otherwise match "/menu/{item_id}".
+for r in (auth.router, kitchens.router, ingredients.router, menu.router, orders.router, plan.router,
+          logs.router, results.router, status.router, imports.router, ml.router, trends.router):
     app.include_router(r)
 
 

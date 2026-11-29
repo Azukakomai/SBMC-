@@ -71,7 +71,7 @@ class MenuItem(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     kitchen_id: Mapped[int] = mapped_column(ForeignKey("kitchens.id"), index=True)
     name: Mapped[str] = mapped_column(String(200))
-    recipe: Mapped[str] = mapped_column(Text, default="")  # ingredients/recipe text or JSON
+    recipe: Mapped[str] = mapped_column(Text, default="")  # summary text; real rows live in menu_ingredients
     cost_per_portion: Mapped[float] = mapped_column(Numeric(12, 2), default=0)
     min_batch: Mapped[int] = mapped_column(Integer, default=1)
     active: Mapped[bool] = mapped_column(Boolean, default=True)
@@ -80,6 +80,24 @@ class MenuItem(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     kitchen: Mapped[Kitchen] = relationship(back_populates="menu_items")
+
+
+class MenuIngredient(Base):
+    """One ingredient line of a dish: amount per portion plus how it is bought."""
+
+    __tablename__ = "menu_ingredients"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    menu_item_id: Mapped[int] = mapped_column(ForeignKey("menu_items.id"), index=True)
+    position: Mapped[int] = mapped_column(Integer, default=0)
+    name: Mapped[str] = mapped_column(String(200))
+    qty: Mapped[float] = mapped_column(Numeric(12, 3), default=0)            # per portion, in `unit`
+    unit: Mapped[str] = mapped_column(String(8), default="g")
+    prep_loss_pct: Mapped[float] = mapped_column(Numeric(5, 4), default=0)   # trim/peel loss, 0..0.9
+    buy_price: Mapped[float] = mapped_column(Numeric(14, 2), default=0)
+    buy_qty: Mapped[float] = mapped_column(Numeric(12, 3), default=1)
+    buy_unit: Mapped[str] = mapped_column(String(8), default="kg")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
 class ConfirmedOrder(Base):
@@ -143,6 +161,20 @@ class Override(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     recommendation: Mapped[Recommendation] = relationship(back_populates="overrides")
+
+
+class PlanApproval(Base):
+    """A kitchen approved the plan for a given production date."""
+
+    __tablename__ = "plan_approvals"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    kitchen_id: Mapped[int] = mapped_column(ForeignKey("kitchens.id"), index=True)
+    date: Mapped[date_t] = mapped_column(Date, index=True)
+    approved_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    approved_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    __table_args__ = (UniqueConstraint("kitchen_id", "date", name="uq_plan_approval_kitchen_date"),)
 
 
 class TrendSignal(Base):
