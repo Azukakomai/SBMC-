@@ -1,114 +1,146 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { fmt } from "@/lib/api";
+import { UNITS, UNIT_LABEL, type Unit } from "@/lib/ingredients";
+import { fieldClass, selectClass } from "@/lib/ui";
 
-// ============================================================
-// OCR receipt scanner — LARP / demo only. No real OCR, no backend.
-// Whatever the user uploads, we render a PRELOADED scanned result
-// and pretend it was saved to the database. Every ingredient
-// includes its measurement.
-// ============================================================
+interface Line {
+  key: number;
+  name: string;
+  amount: number | "";
+  unit: Unit;
+}
 
-interface ScannedIngredient { name: string; amount: number; unit: string; category: string }
-
-const SCANNED_RECEIPT = {
+const SAMPLE = {
   vendor: "Pasar Minggu Supplier",
   date: "2026-11-29",
-  receipt_no: "INV-2026-11-29-044",
-  total: 1_245_000,
-  currency: "Rp",
-  ingredients: [
-    { name: "Chicken breast", amount: 5, unit: "kg", category: "protein" },
-    { name: "Medium rice", amount: 10, unit: "kg", category: "staple" },
-    { name: "Chicken eggs", amount: 30, unit: "pcs", category: "protein" },
-    { name: "Cucumber", amount: 2, unit: "kg", category: "vegetable" },
-    { name: "Shallots", amount: 1, unit: "kg", category: "vegetable" },
-    { name: "Garlic", amount: 500, unit: "g", category: "vegetable" },
-    { name: "Cooking oil", amount: 2, unit: "l", category: "condiment" },
-    { name: "Salt", amount: 250, unit: "g", category: "condiment" },
-    { name: "Chili paste", amount: 300, unit: "g", category: "condiment" },
-    { name: "Rice vermicelli", amount: 1, unit: "kg", category: "staple" },
-    { name: "Chicken broth", amount: 2, unit: "l", category: "other" },
-  ] as ScannedIngredient[],
+  total: 1245000,
+  lines: [
+    { name: "Chicken breast", amount: 5, unit: "kg" },
+    { name: "Medium rice", amount: 10, unit: "kg" },
+    { name: "Chicken eggs", amount: 30, unit: "pcs" },
+    { name: "Cooking oil", amount: 2, unit: "l" },
+    { name: "Salt", amount: 250, unit: "g" },
+  ] as { name: string; amount: number; unit: Unit }[],
 };
 
-type Phase = "idle" | "scanning" | "scanned" | "saved";
-
 export function OcrReceipt() {
-  const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
-  const [phase, setPhase] = useState<Phase>("idle");
-  const [scanned, setScanned] = useState(SCANNED_RECEIPT);
+  const [fileName, setFileName] = useState<string | null>(null);
+  const [lines, setLines] = useState<Line[] | null>(null);
+  const [done, setDone] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
 
-  function onPick(f: File | null) {
-    setFile(f);
-    setPreview(f ? URL.createObjectURL(f) : null);
-    setPhase("idle");
+  function pick(file: File | null) {
+    setPreview(file ? URL.createObjectURL(file) : null);
+    setFileName(file ? file.name : null);
+    setLines(null);
+    setDone(false);
   }
 
-  function scan() {
-    // LARP: pretend OCR runs; return preloaded data regardless of what was uploaded.
-    setPhase("scanning");
-    setTimeout(() => { setScanned(SCANNED_RECEIPT); setPhase("scanned"); }, 900);
-  }
-
-  function save() {
-    // LARP: pretend it persisted. No backend.
-    setPhase("saved");
-  }
+  const update = (key: number, patch: Partial<Line>) => setLines((ls) => (ls ? ls.map((l) => (l.key === key ? { ...l, ...patch } : l)) : ls));
 
   return (
-    <div className="flex flex-col gap-4">
-      <h1 className="text-2xl font-bold">Scan Receipt (OCR)</h1>
-      <p className="text-sm text-muted-foreground">
-        Snap or upload a supplier receipt. OCR reads ingredients + measurements and adds them to inventory.
-        <Badge variant="secondary" className="ml-2">demo · not real OCR</Badge>
-      </p>
+    <div className="flex flex-col gap-8">
+      <header>
+        <h1 className="text-2xl font-bold">Scan receipt</h1>
+        <p className="mt-1 max-w-prose text-sm text-muted-foreground">
+          Photograph a supplier receipt, check what was read, and add it to stock. Reading receipts and keeping stock are not connected yet,
+          so this screen shows the flow with a sample reading.
+        </p>
+      </header>
 
-      <Card><CardContent className="flex flex-col gap-3 pt-6">
-        <input type="file" accept="image/*" capture="environment"
-          onChange={e => onPick(e.target.files?.[0] || null)} />
-        {preview && <img src={preview} alt="receipt preview" className="max-h-64 rounded-xl border border-border object-contain" />}
-        <p className="text-xs text-muted-foreground">{file ? file.name : "No file chosen — upload anything; demo returns preloaded data."}</p>
-        <Button size="lg" className="h-14" onClick={scan} disabled={!file && phase !== "scanned"}>Scan receipt</Button>
-      </CardContent></Card>
-
-      {phase === "scanning" && <p className="text-sm text-muted-foreground">OCR reading receipt…</p>}
-
-      {(phase === "scanned" || phase === "saved") && (
-        <Card><CardHeader><CardTitle className="text-base">Extracted from receipt</CardTitle></CardHeader><CardContent className="flex flex-col gap-3">
-          <div className="grid grid-cols-2 gap-2 text-sm">
-            <div><span className="text-muted-foreground">Vendor</span><div className="font-semibold">{scanned.vendor}</div></div>
-            <div><span className="text-muted-foreground">Date</span><div className="font-semibold">{scanned.date}</div></div>
-            <div><span className="text-muted-foreground">Receipt #</span><div className="font-semibold">{scanned.receipt_no}</div></div>
-            <div><span className="text-muted-foreground">Total</span><div className="font-semibold">{scanned.currency} {scanned.total.toLocaleString()}</div></div>
+      <div className="grid gap-10 lg:grid-cols-2">
+        <section aria-label="Receipt photo" className="flex flex-col gap-4">
+          <h2 className="text-lg font-semibold">1. Receipt photo</h2>
+          <input
+            ref={fileRef}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            className="sr-only"
+            aria-label="Receipt photo"
+            onChange={(e) => pick(e.target.files?.[0] ?? null)}
+          />
+          <div className="flex flex-wrap items-center gap-3">
+            <Button type="button" variant="outline" size="lg" onClick={() => fileRef.current?.click()}>
+              {preview ? "Choose another photo" : "Take or choose a photo"}
+            </Button>
+            <span className="min-w-0 truncate text-sm text-muted-foreground">{fileName ?? "No photo yet"}</span>
           </div>
+          {preview ? (
+            <img src={preview} alt="The receipt you selected" className="max-h-96 w-full rounded-lg bg-card object-contain" />
+          ) : (
+            <div className="grid h-48 place-items-center rounded-lg bg-muted/60 px-6 text-center text-sm text-muted-foreground">
+              Your receipt photo appears here, next to the reading, so you can compare them.
+            </div>
+          )}
+          <div>
+            <Button
+              type="button"
+              size="lg"
+              onClick={() => {
+                setLines(SAMPLE.lines.map((l, i) => ({ key: i + 1, ...l })));
+                setDone(false);
+              }}
+            >
+              Show a sample reading
+            </Button>
+          </div>
+        </section>
 
-          <div className="rounded-xl border border-border">
-            <table className="w-full text-sm">
-              <thead><tr className="border-b border-border text-left text-muted-foreground"><th className="p-2">Ingredient</th><th className="p-2">Measurement</th><th className="p-2">Category</th></tr></thead>
-              <tbody>
-                {scanned.ingredients.map((ing, i) => (
-                  <tr key={i} className="border-b border-border last:border-0">
-                    <td className="p-2 font-medium">{ing.name}</td>
-                    <td className="p-2"><Badge>{ing.amount} {ing.unit}</Badge></td>
-                    <td className="p-2 text-muted-foreground">{ing.category}</td>
-                  </tr>
+        <section aria-label="Check the reading" className="flex flex-col gap-4">
+          <h2 className="text-lg font-semibold">2. Check what was read</h2>
+          {!lines ? (
+            <p className="max-w-prose text-sm text-muted-foreground">The ingredients read from the receipt appear here. You can fix any line before saving.</p>
+          ) : (
+            <>
+              <p className="text-sm text-muted-foreground">
+                Sample: {SAMPLE.vendor}, {SAMPLE.date}, total {fmt(SAMPLE.total)}.
+              </p>
+              <ul className="divide-y divide-border border-y border-border">
+                {lines.map((l) => (
+                  <li key={l.key} className="grid grid-cols-[minmax(0,1fr)_5rem_6.5rem_auto] items-center gap-2 py-3">
+                    <input aria-label="Ingredient" className={fieldClass} value={l.name} onChange={(e) => update(l.key, { name: e.target.value })} />
+                    <input
+                      aria-label="Amount"
+                      type="number"
+                      inputMode="decimal"
+                      min={0}
+                      step="any"
+                      className={`${fieldClass} tabular-nums`}
+                      value={l.amount}
+                      onChange={(e) => update(l.key, { amount: e.target.value === "" ? "" : Number(e.target.value) })}
+                    />
+                    <select aria-label="Unit" className={selectClass} value={l.unit} onChange={(e) => update(l.key, { unit: e.target.value as Unit })}>
+                      {UNITS.map((u) => (
+                        <option key={u} value={u}>{UNIT_LABEL[u]}</option>
+                      ))}
+                    </select>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      aria-label={`Remove ${l.name || "line"}`}
+                      onClick={() => setLines((ls) => (ls ? ls.filter((x) => x.key !== l.key) : ls))}
+                    >
+                      Remove
+                    </Button>
+                  </li>
                 ))}
-              </tbody>
-            </table>
-          </div>
-
-          <Button size="lg" className="h-14" onClick={save}>Save to database</Button>
-        </CardContent></Card>
-      )}
-
-      {phase === "saved" && (
-        <div className="rounded-xl bg-green-50 px-4 py-3 text-sm font-semibold text-green-700">
-          Saved ✓ added {scanned.ingredients.length} ingredients (with measurements) to the database. (demo — nothing persisted)
-        </div>
-      )}
+              </ul>
+              <div className="flex flex-wrap items-center gap-4">
+                <Button size="lg" disabled={lines.length === 0} onClick={() => setDone(true)}>Add to stock</Button>
+                {done && (
+                  <p aria-live="polite" className="text-sm text-muted-foreground">
+                    Nothing was saved. Stock tracking is not built yet, so this only previews the flow.
+                  </p>
+                )}
+              </div>
+            </>
+          )}
+        </section>
+      </div>
     </div>
   );
 }
